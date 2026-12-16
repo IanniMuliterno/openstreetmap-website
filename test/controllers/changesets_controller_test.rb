@@ -58,6 +58,21 @@ class ChangesetsControllerTest < ActionDispatch::IntegrationTest
   end
 
   ##
+  # This should display the full comment with long URLs wrapped
+  def test_index_wraps_long_comments
+    changeset = create(:changeset, :num_changes => 1)
+    create(:changeset_tag, :changeset => changeset, :k => "comment", :v => "https://wiki.openstreetmap.org/wiki/Key:distance")
+
+    get history_path(:format => "html", :list => "1"), :xhr => true
+    assert_response :success
+    assert_select "li#changeset_#{changeset.id}" do
+      assert_select "p.text-break bdi", :text => "osm.wiki/Key:distance"
+      assert_select "bdi a", :count => 0
+      assert_select "p.text-truncate", :count => 0
+    end
+  end
+
+  ##
   # This should display the last 20 changesets closed
   def test_index_xhr
     changesets = create_list(:changeset, 30, :num_changes => 1)
